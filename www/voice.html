@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCM Audio Capture - go2rtc</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .container-header {
+            grid-column: 1 / -1;
+        }
+
+        .capture-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .playback-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .status-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #ddd;
+        }
+
+        .status-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .status-value {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .status-value.connected {
+            color: #4caf50;
+        }
+
+        .status-value.disconnected {
+            color: #f44336;
+        }
+
+        .status-value.recording {
+            color: #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #2196f3;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #1976d2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-danger:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #616161;
+        }
+
+        .btn-secondary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .visualization {
+            margin-bottom: 30px;
+        }
+
+        .visualization-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 120px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+
+        .info-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 6px;
+            border-left: 4px solid #2196f3;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #1565c0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: #0d47a1;
+            font-weight: 500;
+        }
+
+        .error-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #ffebee;
+            border-radius: 6px;
+            border-left: 4px solid #f44336;
+            color: #c62828;
+            font-size: 14px;
+        }
+
+        .download-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f1f8e9;
+            border-radius: 6px;
+            border-left: 4px solid #8bc34a;
+        }
+
+        .download-label {
+            font-size: 12px;
+            color: #558b2f;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .download-btn {
+            width: 100%;
+            background: #8bc34a;
+            color: white;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            background: #7cb342;
+        }
+
+        .download-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #999;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main>
+        <div class="container-header">
+            <h1>🎤 PCM Audio Capture</h1>
+            <p class="subtitle">Record PCM audio from your microphone</p>
+        </div>
+
+        <div class="capture-section">
+            <h2 style="font-size: 18px; margin-bottom: 20px; color: #333;">📝 Capture</h2>
+
+            <div class="status-section">
+                <div class="status-label">Microphone Status</div>
+                <div class="status-value" id="micStatus">Checking...</div>
+            </div>
+
+            <div id="errorContainer"></div>
+
+            <div class="controls">
+                <button class="btn-primary" id="startBtn" onclick="startRecording()">Start Recording</button>
+                <button class="btn-danger" id="stopBtn" onclick="stopRecording()" disabled>Stop Recording</button>
+            </div>
+
+            <div class="visualization">
+                <div class="visualization-label">Audio Level</div>
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div class="info-section">
+                <div class="info-label">Recording Info</div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Duration</div>
+                        <div class="stat-value" id="duration">00:00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Size</div>
+                        <div class="stat-value" id="size">0 KB</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Sample Rate</div>
+                        <div class="stat-value" id="sampleRate">8 kHz</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Bit Depth</div>
+                        <div class="stat-value" id="bitDepth">16-bit</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="downloadContainer"></div>
+
+            <div class="info-section" style="margin-top: 20px;">
+                <div class="info-label">WebSocket Status</div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Connection</div>
+                        <div class="stat-value" id="wsStatus">Disconnected</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Sent</div>
+                        <div class="stat-value" id="wsSent">0 KB</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls" style="margin-top: 20px;">
+                <label
+                    style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px; background: #f9f9f9; border-radius: 6px; cursor: pointer;">
+                    <input type="checkbox" id="wsEnabled" checked>
+                    <span style="font-size: 14px; color: #333;">Send to WebSocket</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="playback-section">
+            <h2 style="font-size: 18px; margin-bottom: 20px; color: #333;">🔊 Playback</h2>
+
+            <div class="info-section">
+                <div class="info-label">Playback Status</div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">State</div>
+                        <div class="stat-value" id="playbackState">Idle</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Received</div>
+                        <div class="stat-value" id="receivedBytes">0 KB</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-primary" id="playBtn" onclick="togglePlayback()">Start Playback</button>
+            </div>
+
+            <div class="info-section" style="margin-top: 20px;">
+                <div class="info-label">Volume Control</div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="range" id="volumeControl" min="0" max="100" value="30"
+                        style="flex: 1; cursor: pointer;">
+                    <span id="volumeValue" style="min-width: 40px; text-align: right; font-weight: 600;">30%</span>
+                </div>
+            </div>
+
+            <div class="visualization">
+                <div class="visualization-label">Playback Level</div>
+                <canvas id="playbackCanvas"></canvas>
+            </div>
+
+            <div class="controls" style="margin-top: 20px;">
+                <label
+                    style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px; background: #f9f9f9; border-radius: 6px; cursor: pointer;">
+                    <input type="checkbox" id="receiveEnabled" checked>
+                    <span style="font-size: 14px; color: #333;">Receive from WebSocket</span>
+                </label>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // PCMPlayer implementation
+        function PCMPlayer(option) {
+            this.init(option);
+        }
+
+        PCMPlayer.prototype.init = function (option) {
+            var defaults = {
+                encoding: '16bitInt',
+                channels: 1,
+                sampleRate: 8000,
+                flushingTime: 1000
+            };
+            this.option = Object.assign({}, defaults, option);
+            this.samples = new Float32Array();
+            this.flush = this.flush.bind(this);
+            this.interval = setInterval(this.flush, this.option.flushingTime);
+            this.maxValue = this.getMaxValue();
+            this.typedArray = this.getTypedArray();
+            this.createContext();
+        };
+
+        PCMPlayer.prototype.getMaxValue = function () {
+            var encodings = {
+                '8bitInt': 128,
+                '16bitInt': 32768,
+                '32bitInt': 2147483648,
+                '32bitFloat': 1
+            };
+            return encodings[this.option.encoding] ? encodings[this.option.encoding] : encodings['16bitInt'];
+        };
+
+        PCMPlayer.prototype.getTypedArray = function () {
+            var typedArrays = {
+                '8bitInt': Int8Array,
+                '16bitInt': Int16Array,
+                '32bitInt': Int32Array,
+                '32bitFloat': Float32Array
+            };
+            return typedArrays[this.option.encoding] ? typedArrays[this.option.encoding] : typedArrays['16bitInt'];
+        };
+
+        PCMPlayer.prototype.createContext = function () {
+            this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            this.gainNode = this.audioCtx.createGain();
+            this.gainNode.gain.value = 0.3;
+
+            // Create analyser for visualization
+            this.analyser = this.audioCtx.createAnalyser();
+            this.analyser.fftSize = 2048;
+
+            this.gainNode.connect(this.analyser);
+            this.analyser.connect(this.audioCtx.destination);
+            this.startTime = this.audioCtx.currentTime;
+        };
+
+        PCMPlayer.prototype.isTypedArray = function (data) {
+            return (data.byteLength && data.buffer && data.buffer.constructor == ArrayBuffer);
+        };
+
+        PCMPlayer.prototype.feed = function (data) {
+            if (!this.isTypedArray(data)) return;
+            data = this.getFormatedValue(data);
+            var tmp = new Float32Array(this.samples.length + data.length);
+            tmp.set(this.samples, 0);
+            tmp.set(data, this.samples.length);
+            this.samples = tmp;
+        };
+
+        PCMPlayer.prototype.getFormatedValue = function (data) {
+            var data = new this.typedArray(data.buffer),
+                float32 = new Float32Array(data.length),
+                i;
+            for (i = 0; i < data.length; i++) {
+                float32[i] = data[i] / this.maxValue;
+            }
+            return float32;
+        };
+
+        PCMPlayer.prototype.volume = function (volume) {
+            this.gainNode.gain.value = volume;
+        };
+
+        PCMPlayer.prototype.destroy = function () {
+            if (this.interval) {
+                clearInterval(this.interval);
+            }
+            this.samples = null;
+            this.audioCtx.close();
+            this.audioCtx = null;
+        };
+
+        PCMPlayer.prototype.flush = function () {
+            if (!this.samples.length) return;
+            var bufferSource = this.audioCtx.createBufferSource(),
+                length = this.samples.length / this.option.channels,
+                audioBuffer = this.audioCtx.createBuffer(this.option.channels, length, this.option.sampleRate),
+                audioData, channel, offset, i, decrement;
+
+            for (channel = 0; channel < this.option.channels; channel++) {
+                audioData = audioBuffer.getChannelData(channel);
+                offset = channel;
+                decrement = 50;
+                for (i = 0; i < length; i++) {
+                    audioData[i] = this.samples[offset];
+                    /* fadein */
+                    if (i < 50) {
+                        audioData[i] = (audioData[i] * i) / 50;
+                    }
+                    /* fadeout*/
+                    if (i >= (length - 51)) {
+                        audioData[i] = (audioData[i] * decrement--) / 50;
+                    }
+                    offset += this.option.channels;
+                }
+            }
+
+            if (this.startTime < this.audioCtx.currentTime) {
+                this.startTime = this.audioCtx.currentTime;
+            }
+
+            bufferSource.buffer = audioBuffer;
+            bufferSource.connect(this.gainNode);
+            bufferSource.start(this.startTime);
+            this.startTime += audioBuffer.duration;
+            this.samples = new Float32Array();
+        };
+
+        PCMPlayer.prototype.getTimestamp = function () {
+            if (this.audioCtx) {
+                return this.audioCtx.currentTime;
+            } else {
+                return 0;
+            }
+        };
+
+        PCMPlayer.prototype.play = function (data) {
+            if (!this.isTypedArray(data)) {
+                return;
+            }
+            data = this.getFormatedValue(data);
+            if (!data.length) {
+                return;
+            }
+            var bufferSource = this.audioCtx.createBufferSource(),
+                length = data.length / this.option.channels,
+                audioBuffer = this.audioCtx.createBuffer(this.option.channels, length, this.option.sampleRate),
+                audioData, channel, offset, i, decrement;
+
+            for (channel = 0; channel < this.option.channels; channel++) {
+                audioData = audioBuffer.getChannelData(channel);
+                offset = channel;
+                decrement = 50;
+                for (i = 0; i < length; i++) {
+                    audioData[i] = data[offset];
+                    /* fadein */
+                    if (i < 50) {
+                        audioData[i] = (audioData[i] * i) / 50;
+                    }
+                    /* fadeout*/
+                    if (i >= (length - 51)) {
+                        audioData[i] = (audioData[i] * decrement--) / 50;
+                    }
+                    offset += this.option.channels;
+                }
+            }
+
+            if (this.startTime < this.audioCtx.currentTime) {
+                this.startTime = this.audioCtx.currentTime;
+            }
+
+            bufferSource.buffer = audioBuffer;
+            bufferSource.connect(this.gainNode);
+            bufferSource.start(this.startTime);
+            this.startTime += audioBuffer.duration;
+        };
+
+        PCMPlayer.prototype.pause = function () {
+            if (this.audioCtx.state === 'running') {
+                this.audioCtx.suspend();
+            }
+        };
+
+        PCMPlayer.prototype.resume = function () {
+            if (this.audioCtx.state === 'suspended') {
+                this.audioCtx.resume();
+            }
+        };
+
+        let audioContext;
+        let mediaStream;
+        let mediaRecorder;
+        let analyser;
+        let animationId;
+        let recordedChunks = [];
+        let startTime;
+        let timerInterval;
+        let ws;
+        let wsSentBytes = 0;
+
+        // PCM buffer for chunking (1024 samples collected, 640 bytes sent)
+        let pcmBuffer = new Uint8Array(0);
+        const CHUNK_SIZE = 640; // bytes to send per packet
+
+        // Playback variables
+        let playbackAudioContext;
+        let playbackAnalyser;
+        let playbackAnimationId;
+        let playbackGain;
+        let receivedBytes = 0;
+        let isPlaying = false;
+
+        // PCM Player instance
+        let pcmPlayer = new PCMPlayer({
+            encoding: '16bitInt',
+            channels: 1,
+            sampleRate: 8000,
+            flushingTime: 1000
+        });;
+
+        const SAMPLE_RATE = 8000;
+        const BIT_DEPTH = 16;
+        let sessionId = '';
+
+        function getSessionIdFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('ss') || '';
+        }
+
+        async function initAudio() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+                const source = audioContext.createMediaStreamSource(mediaStream);
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 2048;
+                source.connect(analyser);
+
+                updateMicStatus('connected');
+                document.getElementById('startBtn').disabled = false;
+            } catch (error) {
+                updateMicStatus('disconnected');
+                showError('Microphone access denied. Please grant permission to use the microphone.');
+                document.getElementById('startBtn').disabled = true;
+            }
+
+            // Initialize playback audio context
+            initPlaybackAudio();
+        }
+
+        function initPlaybackAudio() {
+            playbackAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+            playbackAnalyser = playbackAudioContext.createAnalyser();
+            playbackAnalyser.fftSize = 2048;
+            playbackGain = playbackAudioContext.createGain();
+            playbackGain.gain.value = 0.3; // Set initial gain to 30% to reduce noise
+            playbackGain.connect(playbackAnalyser);
+            playbackAnalyser.connect(playbackAudioContext.destination);
+
+            // Resume audio context on first user interaction
+            if (playbackAudioContext.state === 'suspended') {
+                document.addEventListener('click', () => {
+                    playbackAudioContext.resume();
+                }, { once: true });
+            }
+        }
+
+        function updateMicStatus(status) {
+            const statusEl = document.getElementById('micStatus');
+            if (status === 'connected') {
+                statusEl.textContent = '✓ Connected';
+                statusEl.className = 'status-value connected';
+            } else if (status === 'recording') {
+                statusEl.textContent = '● Recording...';
+                statusEl.className = 'status-value recording';
+            } else {
+                statusEl.textContent = '✗ Disconnected';
+                statusEl.className = 'status-value disconnected';
+            }
+        }
+
+        function showError(message) {
+            const container = document.getElementById('errorContainer');
+            container.innerHTML = `<div class="error-section">${message}</div>`;
+        }
+
+        function clearError() {
+            document.getElementById('errorContainer').innerHTML = '';
+        }
+
+        function startRecording() {
+            if (!mediaStream) {
+                showError('Microphone not initialized. Please refresh the page.');
+                return;
+            }
+
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(mediaStream, {
+                mimeType: 'audio/webm;codecs=pcm'
+            });
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                displayDownloadOption(blob);
+            };
+
+            mediaRecorder.start();
+            clearError();
+            updateMicStatus('recording');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+
+            startTime = Date.now();
+            startTimer();
+            visualize();
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                clearInterval(timerInterval);
+                cancelAnimationFrame(animationId);
+
+                // Clear PCM buffer without sending
+                pcmBuffer = new Uint8Array(0);
+
+                updateMicStatus('connected');
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+            }
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('duration').textContent =
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                const totalSize = recordedChunks.reduce((sum, chunk) => sum + chunk.size, 0);
+                document.getElementById('size').textContent = `${(totalSize / 1024).toFixed(1)} KB`;
+            }, 100);
+        }
+
+        function visualize() {
+            const canvas = document.getElementById('canvas');
+            const canvasCtx = canvas.getContext('2d');
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                animationId = requestAnimationFrame(draw);
+
+                analyser.getByteFrequencyData(dataArray);
+
+                canvasCtx.fillStyle = '#f0f0f0';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
+
+                canvasCtx.fillStyle = '#2196f3';
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = (dataArray[i] / 255) * canvas.height;
+                    canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            }
+
+            draw();
+        }
+
+        function displayDownloadOption(blob) {
+            const url = URL.createObjectURL(blob);
+            const container = document.getElementById('downloadContainer');
+            const fileName = `audio_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.webm`;
+
+            container.innerHTML = `
+            <div class="download-section">
+                <div class="download-label">Recording Complete</div>
+                <a href="${url}" download="${fileName}" class="download-btn" style="display: inline-block; text-align: center; text-decoration: none; padding: 12px 20px; border-radius: 6px;">
+                    ⬇ Download PCM Audio (${(blob.size / 1024).toFixed(1)} KB)
+                </a>
+            </div>
+        `;
+        }
+
+        // WebSocket functions
+        function initWebSocket() {
+            sessionId = getSessionIdFromUrl();
+            if (sessionId == "") {
+                alert("请使用会话?ss=")
+            }
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/api/voice`;
+
+            try {
+                ws = new WebSocket(wsUrl);
+                ws.binaryType = 'arraybuffer';
+
+                ws.onopen = () => {
+                    // Send session ID on connection
+                    if (sessionId) {
+                        const initMsg = {
+                            ss: sessionId,
+                            data: []
+                        };
+                        ws.send(JSON.stringify(initMsg));
+                    }
+                    updateWSStatus('connected');
+                    console.log('WebSocket connected');
+                };
+
+                ws.onerror = (error) => {
+                    updateWSStatus('error');
+                    console.error('WebSocket error:', error);
+                };
+
+                ws.onclose = () => {
+                    updateWSStatus('disconnected');
+                    console.log('WebSocket disconnected');
+                };
+
+                ws.onmessage = (event) => {
+                    const pcmData = new Uint8Array(event.data);
+                    receivedBytes += pcmData.byteLength;
+
+                    // Feed PCM data to player if playing
+                    if (isPlaying && pcmPlayer) {
+                        pcmPlayer.feed(pcmData);
+                    }
+
+                    document.getElementById('receivedBytes').textContent = `${(receivedBytes / 1024).toFixed(1)} KB`;
+                };
+            } catch (error) {
+                updateWSStatus('error');
+                console.error('Failed to create WebSocket:', error);
+            }
+        }
+
+        function updateWSStatus(status) {
+            const statusEl = document.getElementById('wsStatus');
+            if (status === 'connected') {
+                statusEl.textContent = '✓ Connected';
+                statusEl.style.color = '#4caf50';
+            } else if (status === 'error') {
+                statusEl.textContent = '✗ Error';
+                statusEl.style.color = '#f44336';
+            } else {
+                statusEl.textContent = '✗ Disconnected';
+                statusEl.style.color = '#f44336';
+            }
+        }
+
+        function sendPCMToWebSocket(pcmData) {
+            if (!document.getElementById('wsEnabled').checked || !ws || ws.readyState !== WebSocket.OPEN) {
+                return;
+            }
+
+            try {
+                // Add new PCM data to buffer
+                const newBuffer = new Uint8Array(pcmBuffer.length + pcmData.length);
+                newBuffer.set(pcmBuffer, 0);
+                newBuffer.set(pcmData, pcmBuffer.length);
+                pcmBuffer = newBuffer;
+
+                // Send 640-byte chunks
+                while (pcmBuffer.length >= CHUNK_SIZE) {
+                    const chunk = pcmBuffer.slice(0, CHUNK_SIZE);
+                    ws.send(chunk);
+                    wsSentBytes += chunk.byteLength;
+
+                    // Keep remaining data
+                    pcmBuffer = pcmBuffer.slice(CHUNK_SIZE);
+                }
+
+                document.getElementById('wsSent').textContent = `${(wsSentBytes / 1024).toFixed(1)} KB`;
+            } catch (error) {
+                console.error('Failed to send PCM data:', error);
+            }
+        }
+
+        function convertAudioToPCM(audioBuffer) {
+            const rawData = audioBuffer.getChannelData(0);
+            const sourceSampleRate = audioBuffer.sampleRate;
+            const targetSampleRate = SAMPLE_RATE;
+
+            // Calculate resampling ratio
+            const ratio = targetSampleRate / sourceSampleRate;
+            const targetLength = Math.floor(rawData.length * ratio);
+            const samples = new Int16Array(targetLength);
+
+            // Simple linear interpolation resampling
+            for (let i = 0; i < targetLength; i++) {
+                const sourceIndex = i / ratio;
+                const sourceIndexFloor = Math.floor(sourceIndex);
+                const sourceIndexCeil = Math.min(sourceIndexFloor + 1, rawData.length - 1);
+                const fraction = sourceIndex - sourceIndexFloor;
+
+                // Linear interpolation
+                let s = rawData[sourceIndexFloor] * (1 - fraction) + rawData[sourceIndexCeil] * fraction;
+
+                // Clamp value between -1 and 1
+                s = Math.max(-1, Math.min(1, s));
+                // Convert to 16-bit PCM
+                samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+
+            // Return as Uint8Array to send as binary
+            return new Uint8Array(samples.buffer);
+        }
+
+        // Override startRecording to add PCM streaming
+        const originalStartRecording = startRecording;
+        startRecording = function () {
+            if (!mediaStream) {
+                showError('Microphone not initialized. Please refresh the page.');
+                return;
+            }
+
+            recordedChunks = [];
+            wsSentBytes = 0;
+            document.getElementById('wsSent').textContent = '0 KB';
+
+            // Create audio processor for real-time PCM streaming
+            // Buffer size must be power of 2 (256, 512, 1024, 2048, 4096, 8192, 16384)
+            const processor = audioContext.createScriptProcessor(1024, 1, 1);
+            const source = audioContext.createMediaStreamSource(mediaStream);
+
+            processor.onaudioprocess = (event) => {
+                const pcmData = convertAudioToPCM(event.inputBuffer);
+                sendPCMToWebSocket(pcmData);
+                recordedChunks.push(new Blob([pcmData], { type: 'audio/pcm' }));
+            };
+
+            source.connect(processor);
+            processor.connect(audioContext.destination);
+
+            mediaRecorder = new MediaRecorder(mediaStream, {
+                mimeType: 'audio/webm;codecs=pcm'
+            });
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data.size > 0) {
+                    recordedChunks.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = () => {
+                processor.disconnect();
+                source.disconnect();
+                const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                displayDownloadOption(blob);
+            };
+
+            mediaRecorder.start();
+            clearError();
+            updateMicStatus('recording');
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+
+            startTime = Date.now();
+            startTimer();
+            visualize();
+        };
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            initWebSocket();
+            initAudio();
+
+            // Setup volume control
+            const volumeControl = document.getElementById('volumeControl');
+            volumeControl.addEventListener('input', (e) => {
+                const volume = e.target.value / 100;
+                if (pcmPlayer) {
+                    pcmPlayer.volume(volume);
+                }
+                document.getElementById('volumeValue').textContent = e.target.value + '%';
+            });
+        });
+        // Playback functions
+        function togglePlayback() {
+            if (isPlaying) {
+                stopPlayback();
+            } else {
+                startPlayback();
+            }
+        }
+
+        function startPlayback() {
+            if (receivedBytes == 0) {
+                return;
+            }
+            isPlaying = true;
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('playBtn').textContent = 'Stop Playback';
+            updatePlaybackState('Playing');
+
+            // Resume audio context
+            if (pcmPlayer.audioCtx.state === 'suspended') {
+                pcmPlayer.resume();
+            }
+
+            visualizePlayback();
+        }
+
+        function stopPlayback() {
+            isPlaying = false;
+
+            if (pcmPlayer) {
+                pcmPlayer.pause();
+            }
+
+            document.getElementById('playBtn').disabled = false;
+            document.getElementById('playBtn').textContent = 'Start Playback';
+            updatePlaybackState('Idle');
+            cancelAnimationFrame(playbackAnimationId);
+        }
+
+        function resetPlayback() {
+            stopPlayback();
+        }
+
+        function updatePlaybackState(state) {
+            document.getElementById('playbackState').textContent = state;
+        }
+
+        function visualizePlayback() {
+            const canvas = document.getElementById('playbackCanvas');
+            const canvasCtx = canvas.getContext('2d');
+
+            // Use PCMPlayer's analyser if available, otherwise use playbackAnalyser
+            const analyser = pcmPlayer ? pcmPlayer.analyser : playbackAnalyser;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            function draw() {
+                playbackAnimationId = requestAnimationFrame(draw);
+
+                analyser.getByteFrequencyData(dataArray);
+
+                canvasCtx.fillStyle = '#f0f0f0';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const barWidth = (canvas.width / bufferLength) * 2.5;
+                let barHeight;
+                let x = 0;
+
+                canvasCtx.fillStyle = '#4caf50';
+                for (let i = 0; i < bufferLength; i++) {
+                    barHeight = (dataArray[i] / 255) * canvas.height;
+                    canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            }
+
+            draw();
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+            if (audioContext) {
+                audioContext.close();
+            }
+            if (playbackAudioContext) {
+                playbackAudioContext.close();
+            }
+            if (ws) {
+                ws.close();
+            }
+        });
+    </script>
+
+</body>
+
+</html>

@@ -92,12 +92,13 @@ func (m *Muxer) GetPayloader(codec *core.Codec) func(packet *rtp.Packet) []byte 
 			} else {
 				buf[0] = 2<<4 | 7
 			}
-
-			buf = append(buf[:5], packet.Payload...) // reset buffer to previous place
-
 			if ts0 == 0 {
+				if !h264.IsKeyframe(packet.Payload) {
+					return nil
+				}
 				ts0 = packet.Timestamp
 			}
+			buf = append(buf[:5], packet.Payload...) // reset buffer to previous place
 
 			timeMS := (packet.Timestamp - ts0) / k
 			return EncodeTag(TagVideo, timeMS, buf)

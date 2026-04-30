@@ -30,6 +30,7 @@ func Init() {
 	initWS(cfg.Mod.Origin)
 
 	api.HandleFunc("api/ws", apiWS)
+	api.HandleFunc("api/voice", apiWsVoice)
 }
 
 var log zerolog.Logger

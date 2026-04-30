@@ -1,0 +1,31 @@
+log:
+  level: info
+
+api:
+  static_dir: www
+
+app:
+  modules:
+    [
+      "api",
+      "ws",
+      "http",
+      "rtmp",
+      "rtsp",
+      "jt1078",
+      "hls",
+      "mp4",
+      "webrtc",
+      "ffmpeg",
+      "exec"
+    ]
+
+jt1078: # jt1078
+  listen: [":32101", ":32102"]
+
+rtmp:
+  listen: ":1935"
+
+streams:
+  "1": ffmpeg:test1.mp4
+  "2": ffmpeg:test.mp4

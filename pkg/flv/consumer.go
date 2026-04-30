@@ -54,6 +54,9 @@ func (c *Consumer) AddTrack(media *core.Media, codec *core.Codec, track *core.Re
 
 		sender.Handler = func(pkt *rtp.Packet) {
 			b := payload(pkt)
+			if b == nil {
+				return
+			}
 			if n, err := c.wr.Write(b); err == nil {
 				c.Send += n
 			}
