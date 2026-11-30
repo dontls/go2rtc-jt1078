@@ -10,7 +10,7 @@ func NewClient(conn net.Conn) *Producer {
 	prod := &Producer{
 		Connection: core.Connection{
 			ID:         core.NewID(),
-			FormatName: "rtcp",
+			FormatName: "1078",
 			Source:     "jt1078",
 			RemoteAddr: conn.RemoteAddr().String(),
 		},

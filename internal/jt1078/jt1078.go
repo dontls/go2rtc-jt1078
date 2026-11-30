@@ -37,9 +37,7 @@ func Init() {
 				}
 
 				go func() {
-					if err = handleTcp(conn, work); err != nil {
-						log.Error().Err(err).Caller().Send()
-					}
+					handleTcp(conn, work)
 				}()
 			}
 		}(works[i])
@@ -57,11 +55,10 @@ func handleTcp(netConn net.Conn, work string) error {
 	if work == "voice" {
 		ws.AddPCMProducer(prod.Session, prod.GetMedias()[0], prod)
 	}
-	log.Debug().Msgf("[jt1078] recive producer url=%s", prod.Session)
-	defer func() {
-		stream.RemoveProducer(prod)
-		streams.Delete(prod.Session)
-	}()
-
-	return prod.Start()
+	log.Info().Msgf("[jt1078] recive producer url=%s", prod.Session)
+	err := prod.Start()
+	log.Info().Msgf("[jt1078] closed producer url=%s, %v", prod.Session, err)
+	prod.Stop()
+	streams.Delete(prod.Session)
+	return err
 }

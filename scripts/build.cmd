@@ -1,9 +1,13 @@
 @ECHO OFF
 
+cd ..
+
 @SET GOOS=windows
 @SET GOARCH=amd64
 @SET FILENAME=go2rtc_win64.zip
-go build -ldflags "-s -w" -trimpath && 7z a -mx9 -sdel %FILENAME% go2rtc.exe
+go build -ldflags "-s -w" -trimpath && upx -9  go2rtc.exe && 7z a -mx9 %FILENAME% go2rtc.exe www go2rtc.yaml
+
+exit /b 0
 
 @SET GOOS=windows
 @SET GOARCH=386
